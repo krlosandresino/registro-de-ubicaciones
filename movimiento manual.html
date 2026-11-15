@@ -641,7 +641,7 @@
             <button type="button" class="btn-cerrar-modal" onclick="cerrarModalStock()" title="Cerrar">✖</button>
         </div>
         <p class="modal-info">
-            Copie la tabla desde Orisales (asegurándose de incluir los encabezados <strong>Variante</strong> y <strong>Physical Quantity</strong>) y péguela en el siguiente recuadro. Se reemplazará el Stock PL anterior en la base de datos de forma instantánea:
+            Copie la tabla desde Orisales (asegurándose de incluir los encabezados <strong>Variante</strong>, <strong>Caja</strong> y <strong>Physical Quantity</strong>) y péguela en el siguiente recuadro. Se reemplazará el Stock PL anterior en la base de datos de forma instantánea:
         </p>
         <textarea id="txtDatosStockPL" class="modal-textarea" placeholder="Pegue aquí los datos..."></textarea>
         <div class="modal-footer">
@@ -737,8 +737,9 @@
     let documentosActuales = [];
     let cargaInicialMovimientos = false;
 
-    // Diccionario sincronizado con Firebase para relacionar Variante -> Physical Quantity
+    // Diccionarios sincronizados con Firebase para relacionar Variante -> Physical Quantity y Variante -> Caja
     let mapaStockPL = {};
+    let mapaCajaPL = {};
 
     // --- GENERADOR DE ALERTAS SONORAS (WEB AUDIO API SIN ARCHIVOS EXTERNOS) ---
     let audioCtx = null;
@@ -844,27 +845,42 @@
         }
     });
 
-    // Función para buscar el stock automáticamente según el código ingresado
-    const actualizarStockAutomatico = () => {
+    // Función para buscar el stock y la posición actual (Caja) automáticamente según el código ingresado
+    const actualizarStockAutomatico = (actualizarPosicion = true) => {
         const codigoLimpio = inCodigo.value.trim().toUpperCase();
         if (codigoLimpio && Object.prototype.hasOwnProperty.call(mapaStockPL, codigoLimpio)) {
             inStockPl.value = mapaStockPL[codigoLimpio];
         } else {
             inStockPl.value = '';
         }
+
+        if (actualizarPosicion) {
+            if (codigoLimpio && Object.prototype.hasOwnProperty.call(mapaCajaPL, codigoLimpio)) {
+                inPosActual.value = mapaCajaPL[codigoLimpio];
+            } else {
+                inPosActual.value = '';
+            }
+        } else if (inPosActual.value.trim() === '' && codigoLimpio && Object.prototype.hasOwnProperty.call(mapaCajaPL, codigoLimpio)) {
+            inPosActual.value = mapaCajaPL[codigoLimpio];
+        }
     };
 
     // Escuchar en tiempo real la colección de Stock PL desde Firebase para todos los dispositivos
     onSnapshot(collection(dbFirestore, coleccionStockPL), (snapshot) => {
         const mapaRecibido = {};
+        const mapaCajasRecibido = {};
         snapshot.forEach(docSnap => {
             const data = docSnap.data();
             if (data && data.datos && typeof data.datos === 'object') {
                 Object.assign(mapaRecibido, data.datos);
             }
+            if (data && data.cajas && typeof data.cajas === 'object') {
+                Object.assign(mapaCajasRecibido, data.cajas);
+            }
         });
 
         mapaStockPL = mapaRecibido;
+        mapaCajaPL = mapaCajasRecibido;
         const totalCargados = Object.keys(mapaStockPL).length;
 
         if (totalCargados > 0) {
@@ -873,8 +889,8 @@
             btnPegarStock.innerHTML = `📥 Pegar Stock PL`;
         }
 
-        // Actualiza el campo de texto si el usuario ya escribió un código
-        actualizarStockAutomatico();
+        // Actualiza los campos si el usuario ya escribió un código
+        actualizarStockAutomatico(true);
 
         // Refresca la tabla en memoria de inmediato sin gastar escrituras extra en Firebase
         if (cargaInicialMovimientos) {
@@ -889,7 +905,7 @@
 
     inCodigo.addEventListener('input', (e) => {
         forceUpperCase(e);
-        actualizarStockAutomatico();
+        actualizarStockAutomatico(true);
     });
     inPosActual.addEventListener('input', forceUpperCase);
     inPosNueva.addEventListener('input', forceUpperCase);
@@ -943,45 +959,54 @@
         if (lineas.length < 2) {
             reproducirSonido('alerta');
             if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-            alert("⚠️ No se detectaron suficientes filas. Asegúrese de copiar la tabla de Excel incluyendo los encabezados 'Variante' y 'Physical Quantity'.");
+            alert("⚠️ No se detectaron suficientes filas. Asegúrese de copiar la tabla incluyendo los encabezados 'Variante', 'Caja' y 'Physical Quantity'.");
             return;
         }
 
         let idxVariante = -1;
         let idxPhysicalQty = -1;
+        let idxCaja = -1;
         let filaEncabezado = -1;
 
-        // Buscar en qué fila y columnas están "Variante" y "Physical Quantity"
+        // Buscar en qué fila y columnas están "Variante", "Physical Quantity" y "Caja"
         for (let i = 0; i < lineas.length; i++) {
             const columnas = lineas[i].split('\t').map(col => col.trim().toLowerCase());
             const vIdx = columnas.findIndex(c => c === 'variante');
             const pIdx = columnas.findIndex(c => c === 'physical quantity');
+            const cIdx = columnas.findIndex(c => c === 'caja');
 
             if (vIdx !== -1 && pIdx !== -1) {
                 idxVariante = vIdx;
                 idxPhysicalQty = pIdx;
+                idxCaja = cIdx;
                 filaEncabezado = i;
                 break;
             }
         }
 
-        if (idxVariante === -1 || idxPhysicalQty === -1) {
+        if (idxVariante === -1 || idxPhysicalQty === -1 || idxCaja === -1) {
             reproducirSonido('error');
             if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-            alert("❌ No se encontraron los encabezados 'Variante' y 'Physical Quantity' en los datos pegados.");
+            alert("❌ No se encontraron los encabezados 'Variante', 'Caja' y 'Physical Quantity' en los datos pegados.");
             return;
         }
 
         const nuevoMapa = {};
+        const nuevoMapaCaja = {};
 
         for (let i = filaEncabezado + 1; i < lineas.length; i++) {
             const cols = lineas[i].split('\t');
-            if (cols.length <= Math.max(idxVariante, idxPhysicalQty)) continue;
+            if (cols.length <= Math.max(idxVariante, idxPhysicalQty, idxCaja)) continue;
 
             const codigoVar = (cols[idxVariante] || '').trim().toUpperCase();
             const stockRaw = (cols[idxPhysicalQty] || '').trim();
+            const cajaRaw = (cols[idxCaja] || '').trim().toUpperCase();
 
             if (codigoVar !== '') {
+                if (cajaRaw !== '' && !Object.prototype.hasOwnProperty.call(nuevoMapaCaja, codigoVar)) {
+                    nuevoMapaCaja[codigoVar] = cajaRaw;
+                }
+
                 const numVal = Number(stockRaw.replace(/,/g, ''));
                 if (!isNaN(numVal) && stockRaw !== '') {
                     // Si el mismo código aparece en varias filas del Excel, suma su Physical Quantity
@@ -1027,13 +1052,18 @@
             for (let i = 0; i < codigosTotales.length; i += tamanoBloque) {
                 const corteCodigos = codigosTotales.slice(i, i + tamanoBloque);
                 const datosLote = {};
+                const cajasLote = {};
                 corteCodigos.forEach(cod => {
                     datosLote[cod] = mapaFormateado[cod];
+                    if (Object.prototype.hasOwnProperty.call(nuevoMapaCaja, cod)) {
+                        cajasLote[cod] = nuevoMapaCaja[cod];
+                    }
                 });
 
                 const nuevoDocRef = doc(dbFirestore, coleccionStockPL, `lote_${indiceLote}`);
                 batchUnico.set(nuevoDocRef, {
                     datos: datosLote,
+                    cajas: cajasLote,
                     fechaActualizacion: new Date().toISOString()
                 });
                 indiceLote++;
@@ -1050,7 +1080,7 @@
                 btnPegarStock.innerHTML = `📥 Stock PL (${codigosTotales.length})`;
             }, 2000);
 
-            actualizarStockAutomatico();
+            actualizarStockAutomatico(true);
             inCodigo.focus();
         } catch (error) {
             console.error("Error al actualizar Stock PL en la base de datos:", error);
@@ -1067,8 +1097,8 @@
     formManual.addEventListener('submit', async (e) => {
         e.preventDefault();
         
-        // Aseguramos que el stock esté sincronizado con el código antes de enviar
-        actualizarStockAutomatico();
+        // Aseguramos que el stock y la posición (si estaba vacía) estén sincronizados con el código antes de enviar
+        actualizarStockAutomatico(false);
 
         // Se obtiene el valor y se asegura de que no haya espacios en blanco extra
         const codigo = inCodigo.value.trim();
