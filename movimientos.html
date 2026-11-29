@@ -68,6 +68,8 @@
             display: flex;
             gap: 10px;
             font-size: 0.8rem;
+            align-items: center;
+            flex-wrap: wrap;
         }
 
         .stats span {
@@ -77,6 +79,31 @@
             border: 1px solid #bfdbfe;
             color: var(--azul-fuerte);
             font-weight: 700;
+        }
+
+        .btn-eliminar-todos {
+            background: #fee2e2;
+            color: var(--rojo-error);
+            border: 1px solid #fca5a5;
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.8rem;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-eliminar-todos:hover {
+            background: var(--rojo-error);
+            color: white;
+        }
+
+        .btn-eliminar-todos:disabled {
+            opacity: 0.6;
+            cursor: wait;
         }
 
         .table-container {
@@ -256,6 +283,13 @@
                 font-size: 0.72rem;
                 box-sizing: border-box;
             }
+            .btn-eliminar-todos {
+                flex: 1;
+                padding: 4px 6px;
+                font-size: 0.72rem;
+                white-space: nowrap;
+                box-sizing: border-box;
+            }
             table {
                 min-width: 100%;
                 margin: 0 auto;
@@ -308,6 +342,7 @@
         <div class="stats">
             <span id="pendientesCount">Pendientes: 0</span>
             <span id="movidosCount" style="color: var(--verde-exito); border-color: #bbf7d0; background: #f0fdf4;">Movidos: 0</span>
+            <button id="btnEliminarTodos" class="btn-eliminar-todos" onclick="eliminarTodosLosRegistros()" title="Eliminar TODOS los registros visibles del panel">🗑️ Limpiar Todo</button>
         </div>
     </div>
 
@@ -331,7 +366,7 @@
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getFirestore, collection, onSnapshot, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getFirestore, collection, onSnapshot, doc, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
     import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
     const configRegistro = {
@@ -512,6 +547,64 @@
                 }
             } catch (error) {
                 alert("❌ Error al eliminar el registro: " + error.message);
+            }
+        } else if (password !== null) {
+            alert("❌ Contraseña incorrecta. Operación cancelada.");
+        }
+    };
+
+    window.eliminarTodosLosRegistros = async () => {
+        const codigosVisibles = Object.keys(dataRegistro).filter(cod => dataLecturas[cod] && dataLecturas[cod].size > 0);
+
+        if (codigosVisibles.length === 0) {
+            alert("ℹ️ No hay registros en el panel para eliminar.");
+            return;
+        }
+
+        const password = prompt(`⚠️ ATENCIÓN: Va a eliminar TODOS los registros visibles (${codigosVisibles.length} códigos) del Panel de Movimientos PL.\nIngrese la contraseña de seguridad para confirmar:`);
+
+        if (password === "2026") {
+            if (confirm(`¿Está absolutamente seguro de que desea eliminar los ${codigosVisibles.length} registros visibles del panel?`)) {
+                const btnEliminarTodos = document.getElementById('btnEliminarTodos');
+                if (btnEliminarTodos) btnEliminarTodos.disabled = true;
+
+                try {
+                    const idsAEliminar = [];
+                    codigosVisibles.forEach(cod => {
+                        const docIds = docIdsRegistro[cod];
+                        if (docIds && docIds.length > 0) {
+                            idsAEliminar.push(...docIds);
+                        }
+                    });
+
+                    // Eliminación atómica en lotes seguros de hasta 450 documentos
+                    for (let i = 0; i < idsAEliminar.length; i += 450) {
+                        const batch = writeBatch(dbFirestore);
+                        const fragmento = idsAEliminar.slice(i, i + 450);
+                        fragmento.forEach(id => {
+                            batch.delete(doc(dbFirestore, "registros", id));
+                        });
+                        await batch.commit();
+                    }
+
+                    let huboCambiosMovidos = false;
+                    codigosVisibles.forEach(cod => {
+                        if (movidosLocales.delete(cod)) {
+                            huboCambiosMovidos = true;
+                        }
+                    });
+
+                    if (huboCambiosMovidos) {
+                        localStorage.setItem('movidos_estado', JSON.stringify([...movidosLocales]));
+                        set(ref(dbRT1, 'picking_live/movidos_sincronizados'), [...movidosLocales]);
+                    }
+
+                    alert("✅ Todos los registros visibles han sido eliminados correctamente.");
+                } catch (error) {
+                    alert("❌ Error al eliminar los registros: " + error.message);
+                } finally {
+                    if (btnEliminarTodos) btnEliminarTodos.disabled = false;
+                }
             }
         } else if (password !== null) {
             alert("❌ Contraseña incorrecta. Operación cancelada.");
