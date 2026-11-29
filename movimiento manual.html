@@ -63,6 +63,38 @@
             gap: 8px;
         }
 
+        .btn-descargar-excel {
+            background: #ecfdf5;
+            color: #047857;
+            border: 1px solid #6ee7b7;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .btn-descargar-excel:hover {
+            background: var(--verde-exito);
+            color: white;
+            border-color: var(--verde-exito);
+        }
+
+        .btn-descargar-excel:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .btn-descargar-excel svg {
+            width: 16px;
+            height: 16px;
+        }
+
         .stats {
             display: flex;
             gap: 10px;
@@ -506,6 +538,15 @@
             .header h1 {
                 font-size: 1.05rem;
             }
+            .btn-descargar-excel {
+                width: 26px;
+                height: 26px;
+                border-radius: 6px;
+            }
+            .btn-descargar-excel svg {
+                width: 14px;
+                height: 14px;
+            }
             .stats {
                 width: 100%;
                 display: flex;
@@ -595,7 +636,12 @@
 
 <div class="container">
     <div class="header">
-        <h1>🔄 Panel de Movimientos Manuales</h1>
+        <h1>
+            🔄 Panel de Movimientos Manuales
+            <button type="button" id="btnDescargarExcel" class="btn-descargar-excel" onclick="descargarExcelRegistros()" title="Descargar registros en Excel (CÓDIGO, POSICIÓN ACTUAL, NUEVA POSICION, STOCK PL)" aria-label="Descargar registros en Excel">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"></path></svg>
+            </button>
+        </h1>
         <div class="stats">
             <span id="pendientesCount">Pendientes: 0</span>
             <span id="movidosCount" style="color: var(--verde-exito); border-color: #bbf7d0; background: #f0fdf4;">Movidos: 0</span>
@@ -1376,6 +1422,105 @@
             reproducirSonido('error');
             if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
             alert("❌ Error al verificar/eliminar los registros: " + error.message);
+        }
+    };
+
+    // Carga diferida (lazy load) de SheetJS solo al presionar el ícono de descarga para no afectar el rendimiento inicial
+    let promesaSheetJS = null;
+    function cargarSheetJS() {
+        if (window.XLSX) return Promise.resolve(window.XLSX);
+        if (!promesaSheetJS) {
+            promesaSheetJS = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+                script.onload = () => resolve(window.XLSX);
+                script.onerror = () => {
+                    promesaSheetJS = null;
+                    reject(new Error("No se pudo cargar la librería de Excel."));
+                };
+                document.head.appendChild(script);
+            });
+        }
+        return promesaSheetJS;
+    }
+
+    // Función independiente para descargar los registros en Excel (CÓDIGO, POSICIÓN ACTUAL, NUEVA POSICION, STOCK PL)
+    window.descargarExcelRegistros = async () => {
+        if (documentosActuales.length === 0) {
+            reproducirSonido('alerta');
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            alert("ℹ️ No hay registros para descargar.");
+            return;
+        }
+
+        const btnDescargar = document.getElementById('btnDescargarExcel');
+        if (btnDescargar && btnDescargar.disabled) return;
+        if (btnDescargar) btnDescargar.disabled = true;
+
+        try {
+            const filas = [
+                ['CÓDIGO', 'POSICIÓN ACTUAL', 'NUEVA POSICION', 'STOCK PL']
+            ];
+
+            documentosActuales.forEach(data => {
+                const cod = data.codigo || 'S/N';
+                const posicionActual = data.posicionActual || '-';
+                const moverA = data.moverA || '-';
+                const codClave = cod.trim().toUpperCase();
+
+                const stockResuelto = Object.prototype.hasOwnProperty.call(mapaStockPL, codClave)
+                    ? mapaStockPL[codClave]
+                    : ((data.stockPl && data.stockPl.trim() !== '') ? data.stockPl.trim() : '');
+
+                const stockFinal = stockResuelto !== ''
+                    ? (!isNaN(Number(stockResuelto)) ? Number(stockResuelto) : stockResuelto)
+                    : 'N/A';
+
+                filas.push([cod, posicionActual, moverA, stockFinal]);
+            });
+
+            const hoy = new Date();
+            const fechaArchivo = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+            const nombreArchivo = `Movimientos_Manuales_${fechaArchivo}.xlsx`;
+
+            try {
+                const XLSXLib = await cargarSheetJS();
+                const hoja = XLSXLib.utils.aoa_to_sheet(filas);
+                hoja['!cols'] = [
+                    { wch: 15 },
+                    { wch: 20 },
+                    { wch: 20 },
+                    { wch: 14 }
+                ];
+                const libro = XLSXLib.utils.book_new();
+                XLSXLib.utils.book_append_sheet(libro, hoja, 'Movimientos');
+                XLSXLib.writeFile(libro, nombreArchivo);
+            } catch (cdnError) {
+                // Respaldo sin conexión en formato compatible con Excel (.xls)
+                const escaparHtml = (val) => String(val).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const tablaHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"></head><body><table border="1">${
+                    filas.map((fila, idx) => `<tr>${fila.map(c => idx === 0 ? `<th>${escaparHtml(c)}</th>` : `<td>${escaparHtml(c)}</td>`).join('')}</tr>`).join('')
+                }</table></body></html>`;
+                const blob = new Blob(['\ufeff' + tablaHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const enlace = document.createElement('a');
+                enlace.href = url;
+                enlace.download = `Movimientos_Manuales_${fechaArchivo}.xls`;
+                document.body.appendChild(enlace);
+                enlace.click();
+                document.body.removeChild(enlace);
+                URL.revokeObjectURL(url);
+            }
+
+            reproducirSonido('exito');
+            if (navigator.vibrate) navigator.vibrate(50);
+        } catch (error) {
+            console.error('Error al descargar Excel:', error);
+            reproducirSonido('error');
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            alert("❌ No se pudo descargar el archivo Excel.");
+        } finally {
+            if (btnDescargar) btnDescargar.disabled = false;
         }
     };
 
