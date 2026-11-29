@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🔄 Movimientos Manuales</title>
+    <style>
+        :root { 
+            --azul-fuerte: #1e40af; 
+            --azul-medio: #3b82f6; 
+            --azul-claro: #eff6ff;
+            --blanco: #ffffff;
+            --gris-borde: #e2e8f0;
+            --rojo-error: #ef4444;
+            --verde-exito: #10b981;
+            --gris-texto: #64748b;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
+            background-color: #f8fafc; 
+            color: #1e293b;
+            display: flex; 
+            justify-content: center; 
+            padding: 10px; 
+            margin: 0;
+            height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .container { 
+            background: var(--blanco); 
+            padding: 1.25rem; 
+            border-radius: 15px; 
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05); 
+            width: 100%; 
+            max-width: 900px; 
+            border: 1px solid var(--gris-borde);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            max-height: 100%;
+        }
+
+        .header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            margin-bottom: 15px; 
+            border-bottom: 2px solid var(--azul-claro); 
+            padding-bottom: 15px; 
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .header h1 { 
+            color: var(--azul-fuerte); 
+            margin: 0; 
+            font-size: 1.4rem; 
+            letter-spacing: -0.5px; 
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-descargar-excel {
+            background: #ecfdf5;
+            color: #047857;
+            border: 1px solid #6ee7b7;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .btn-descargar-excel:hover {
+            background: var(--verde-exito);
+            color: white;
+            border-color: var(--verde-exito);
+        }
+
+        .btn-descargar-excel:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .btn-descargar-excel svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 10px;
+            font-size: 0.8rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .stats span {
+            background: var(--azul-claro);
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid #bfdbfe;
+            color: var(--azul-fuerte);
+            font-weight: 700;
+        }
+
+        .btn-eliminar-todos {
+            background: #fee2e2;
+            color: var(--rojo-error);
+            border: 1px solid #fca5a5;
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.8rem;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-eliminar-todos:hover {
+            background: var(--rojo-error);
+            color: white;
+        }
+
+        .btn-copiar {
+            background: #e0f2fe;
+            color: var(--azul-fuerte);
+            border: 1px solid #7dd3fc;
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.8rem;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-copiar:hover {
+            background: var(--azul-medio);
+            color: white;
+        }
+
+        /* Formulario de ingreso manual */
+        .form-manual {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            background: #f1f5f9;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid var(--gris-borde);
+        }
+
+        .form-manual input {
+            flex: 1;
+            min-width: 120px;
+            padding: 8px 12px;
+            border: 1px solid var(--gris-borde);
+            border-radius: 6px;
+            font-size: 0.85rem;
+            outline: none;
+        }
+
+        .form-manual input:focus {
+            border-color: var(--azul-medio);
+            box-shadow: 0 0 0 2px var(--azul-claro);
+        }
+
+        .form-manual input[readonly] {
+            background-color: #e2e8f0;
+            color: var(--azul-fuerte);
+            font-weight: 700;
+            cursor: not-allowed;
+        }
+
+        .btn-agregar {
+            background: var(--azul-fuerte);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 0.85rem;
+        }
+
+        .btn-agregar:hover {
+            background: #172554;
+        }
+
+        .btn-agregar:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            flex: 1;
+        }
+
+        table { 
+            width: 100%; 
+            max-width: 900px; 
+            margin: 5px auto; 
+            border-collapse: collapse; 
+            min-width: 400px; 
+        }
+
+        th { 
+            font-size: 0.75rem; 
+            color: var(--azul-medio); 
+            border-bottom: 2px solid var(--azul-claro); 
+            padding: 8px 6px; 
+            position: sticky;
+            top: 0;
+            background: var(--blanco);
+            z-index: 1;
+        }
+
+        td { 
+            padding: 8px 6px; 
+            border-bottom: 1px solid #f1f5f9; 
+            font-size: 0.85rem; 
+            vertical-align: middle;
+        }
+
+        th:nth-child(1), td:nth-child(1) { text-align: center; width: 40px; }
+        th:nth-child(2), td:nth-child(2) { text-align: left; }
+        th:nth-child(3), td:nth-child(3) { text-align: center; }
+        th:nth-child(4), td:nth-child(4) { text-align: center; }
+        th:nth-child(5), td:nth-child(5) { text-align: center; }
+        th:nth-child(6), td:nth-child(6) { text-align: right; }
+        
+        tr:hover td {
+            background-color: #f8fafc;
+        }
+
+        .code-cell {
+            font-weight: 800;
+            color: var(--azul-fuerte);
+        }
+
+        .loc-registro {
+            color: #475569;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .loc-lectura {
+            color: var(--azul-fuerte);
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            background: var(--azul-claro);
+            padding: 3px 8px;
+            border-radius: 6px;
+            flex-wrap: wrap;
+            border: 1px solid #bfdbfe;
+        }
+
+        .btn-movido {
+            background: var(--azul-medio);
+            color: white;
+            border: none;
+            padding: 6px 4px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 125px; 
+            min-width: 125px; 
+            text-align: center;
+            box-sizing: border-box;
+            display: inline-block;
+            white-space: nowrap; 
+        }
+
+        .btn-movido:hover {
+            background: var(--azul-fuerte);
+        }
+
+        .btn-movido:disabled {
+            cursor: wait;
+            opacity: 0.75;
+        }
+
+        .btn-eliminar {
+            background: #fee2e2;
+            color: var(--rojo-error);
+            border: 1px solid #fca5a5;
+            padding: 5px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-eliminar:hover {
+            background: var(--rojo-error);
+            color: white;
+        }
+
+        tr.is-moved td {
+            opacity: 0.6;
+            background-color: #f8fafc;
+        }
+
+        tr.is-moved .code-cell {
+            text-decoration: line-through;
+            color: var(--gris-texto);
+        }
+
+        tr.is-moved .btn-movido {
+            background: var(--verde-exito);
+        }
+        
+        tr.is-moved .btn-movido:hover {
+            background: var(--rojo-error);
+            color: white;
+        }
+
+        .loader {
+            text-align: center;
+            padding: 30px;
+            color: var(--azul-medio);
+            font-style: italic;
+            font-size: 0.85rem;
+        }
+
+        svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* Novedad: Etiqueta para campos sin dato */
+        .badge-sin-dato {
+            background: #f1f5f9;
+            color: var(--gris-texto);
+            font-size: 0.70rem;
+            padding: 3px 6px;
+            border-radius: 4px;
+            border: 1px solid var(--gris-borde);
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        /* Estilos de Ventanas Flotantes (Modales) */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(2px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--blanco);
+            border-radius: 14px;
+            width: 100%;
+            max-width: 550px;
+            padding: 1.25rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+            border: 1px solid var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-sizing: border-box;
+            animation: modalFadeIn 0.2s ease-out;
+        }
+
+        .modal-box.modal-small {
+            max-width: 380px;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--azul-claro);
+            padding-bottom: 10px;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: var(--azul-fuerte);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-cerrar-modal {
+            background: transparent;
+            border: none;
+            font-size: 1.1rem;
+            color: var(--gris-texto);
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        .btn-cerrar-modal:hover {
+            background: #fee2e2;
+            color: var(--rojo-error);
+        }
+
+        .modal-info {
+            font-size: 0.8rem;
+            color: var(--gris-texto);
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        .modal-textarea {
+            width: 100%;
+            height: 180px;
+            padding: 10px;
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            resize: vertical;
+            outline: none;
+            box-sizing: border-box;
+            background: #f8fafc;
+            white-space: pre;
+            overflow: auto;
+        }
+
+        .modal-textarea:focus {
+            border-color: var(--azul-medio);
+            background: var(--blanco);
+            box-shadow: 0 0 0 2px var(--azul-claro);
+        }
+
+        .modal-input-pass {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            outline: none;
+            box-sizing: border-box;
+            background: #f8fafc;
+            letter-spacing: 2px;
+        }
+
+        .modal-input-pass:focus {
+            border-color: var(--azul-medio);
+            background: var(--blanco);
+            box-shadow: 0 0 0 2px var(--azul-claro);
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        .btn-cancelar-modal {
+            background: #f1f5f9;
+            color: var(--gris-texto);
+            border: 1px solid var(--gris-borde);
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-cancelar-modal:hover {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 4px;
+                height: 100dvh;
+            }
+            .container {
+                padding: 8px;
+                border-radius: 10px;
+            }
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                margin-bottom: 6px;
+                padding-bottom: 6px;
+                gap: 6px;
+            }
+            .header h1 {
+                font-size: 1.05rem;
+            }
+            .btn-descargar-excel {
+                width: 26px;
+                height: 26px;
+                border-radius: 6px;
+            }
+            .btn-descargar-excel svg {
+                width: 14px;
+                height: 14px;
+            }
+            .stats {
+                width: 100%;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px;
+                margin-top: 0;
+            }
+            .stats span {
+                flex: 1 1 45%;
+                text-align: center;
+                padding: 4px 6px;
+                font-size: 0.72rem;
+                box-sizing: border-box;
+            }
+            .btn-copiar, .btn-eliminar-todos {
+                flex: 1 1 30%;
+                width: auto;
+                margin-top: 0;
+                padding: 5px 4px;
+                font-size: 0.70rem;
+                white-space: nowrap;
+            }
+            .form-manual {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+                padding: 6px;
+                margin-bottom: 6px;
+            }
+            .form-manual input {
+                min-width: 0;
+                width: 100%;
+                box-sizing: border-box;
+                padding: 6px 8px;
+                font-size: 0.75rem;
+            }
+            .btn-agregar {
+                grid-column: 1 / -1;
+                padding: 6px;
+                font-size: 0.78rem;
+            }
+            table {
+                min-width: 100%;
+                margin: 0 auto;
+            }
+            th {
+                font-size: 0.62rem;
+                padding: 5px 2px;
+            }
+            td {
+                font-size: 0.72rem;
+                padding: 5px 2px;
+            }
+            th:nth-child(1), td:nth-child(1) {
+                width: 28px;
+            }
+            .loc-registro {
+                white-space: nowrap;
+                font-size: 0.70rem;
+                gap: 2px;
+            }
+            .loc-lectura {
+                padding: 2px 5px;
+                font-size: 0.70rem;
+                flex-wrap: nowrap;
+                white-space: nowrap;
+                gap: 2px;
+            }
+            svg {
+                width: 11px;
+                height: 11px;
+            }
+            .btn-movido {
+                width: 78px;
+                min-width: 78px;
+                font-size: 0.65rem;
+                padding: 5px 2px;
+            }
+            .btn-eliminar {
+                padding: 4px 5px;
+                font-size: 0.72rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>
+            🔄 Panel de Movimientos Manuales
+            <button type="button" id="btnDescargarExcel" class="btn-descargar-excel" onclick="descargarExcelRegistros()" title="Descargar registros en Excel (CÓDIGO, POSICIÓN ACTUAL, NUEVA POSICION, STOCK PL)" aria-label="Descargar registros en Excel">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"></path></svg>
+            </button>
+        </h1>
+        <div class="stats">
+            <span id="pendientesCount">Pendientes: 0</span>
+            <span id="movidosCount" style="color: var(--verde-exito); border-color: #bbf7d0; background: #f0fdf4;">Movidos: 0</span>
+            <button class="btn-copiar" id="btnPegarStock" onclick="pegarStockPL()" title="Abrir ventana para pegar Stock PL desde Excel">📥 Pegar Stock PL</button>
+            <button class="btn-copiar" onclick="copiarAExcel()" title="Copiar tabla para Excel">📋 Copiar a Excel</button>
+            <button class="btn-eliminar-todos" onclick="eliminarTodosLosRegistros()" title="Eliminar TODOS los registros de la lista">🗑️ Limpiar Todo</button>
+        </div>
+    </div>
+
+    <!-- Formulario para ingreso manual -->
+    <form id="formManual" class="form-manual">
+        <input type="text" id="inCodigo" placeholder="CÓDIGO" required autocomplete="off">
+        <input type="text" id="inPosActual" placeholder="POSICIÓN ACTUAL" required autocomplete="off">
+        <input type="text" id="inPosNueva" placeholder="NUEVA POSICION" required autocomplete="off">
+        <input type="text" id="inStockPl" placeholder="Stock PL(automático)" readonly autocomplete="off">
+        <button type="submit" class="btn-agregar">➕ Agregar</button>
+    </form>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 40px; text-align: center;">🗑️</th>
+                    <th>CÓDIGO</th>
+                    <th>POSICIÓN ACTUAL</th>
+                    <th>NUEVA POSICION</th>
+                    <th>STOCK PL</th>
+                    <th style="text-align: right;">ACCIÓN</th>
+                </tr>
+            </thead>
+            <tbody id="tablaBody">
+                <tr><td colspan="6" class="loader">Cargando registros...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Ventana Flotante (Modal) para Pegar Stock PL -->
+<div id="modalStockPL" class="modal-overlay" onclick="if(event.target === this) cerrarModalStock()">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2>📥 Pegar Datos de Stock PL</h2>
+            <button type="button" class="btn-cerrar-modal" onclick="cerrarModalStock()" title="Cerrar">✖</button>
+        </div>
+        <p class="modal-info">
+            Copie la tabla desde Orisales (asegurándose de incluir los encabezados <strong>Variante</strong>, <strong>Caja</strong> y <strong>Physical Quantity</strong>) y péguela en el siguiente recuadro. Se reemplazará el Stock PL anterior en la base de datos de forma instantánea:
+        </p>
+        <textarea id="txtDatosStockPL" class="modal-textarea" placeholder="Pegue aquí los datos..."></textarea>
+        <div class="modal-footer">
+            <button type="button" class="btn-cancelar-modal" onclick="cerrarModalStock()">Cancelar</button>
+            <button type="button" id="btnGuardarStockModal" class="btn-agregar" onclick="procesarStockPegado()">✅ Cargar Stock</button>
+        </div>
+    </div>
+</div>
+
+<!-- Ventana Flotante (Modal) de Seguridad para Contraseña Oculta -->
+<div id="modalPassword" class="modal-overlay" onclick="if(event.target === this) cerrarModalPassword(null)">
+    <div class="modal-box modal-small">
+        <div class="modal-header">
+            <h2>🔒 Seguridad</h2>
+            <button type="button" class="btn-cerrar-modal" onclick="cerrarModalPassword(null)" title="Cerrar">✖</button>
+        </div>
+        <p id="lblMensajePassword" class="modal-info"></p>
+        <input type="password" id="inPasswordSeguridad" class="modal-input-pass" placeholder="••••••••••••" autocomplete="off">
+        <div class="modal-footer">
+            <button type="button" class="btn-cancelar-modal" onclick="cerrarModalPassword(null)">Cancelar</button>
+            <button type="button" class="btn-agregar" onclick="confirmarModalPassword()">Confirmar</button>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    // IMPORTACIÓN ACTUALIZADA CON CACHÉ PERSISTENTE Y WRITEBATCH
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { 
+        getFirestore, 
+        initializeFirestore, 
+        persistentLocalCache, 
+        persistentMultipleTabManager, 
+        collection, 
+        onSnapshot, 
+        doc, 
+        deleteDoc, 
+        addDoc, 
+        updateDoc, 
+        getDocs, 
+        writeBatch 
+    } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    // ÚNICAMENTE LA CONEXIÓN A TU PROYECTO PRINCIPAL
+    const configRegistro = {
+        apiKey: "AIzaSyBDTUUcNv0YYEE0U_TqpyEAuqn9TV9kFqo",
+        authDomain: "ubicaciones-6afcd.firebaseapp.com",
+        projectId: "ubicaciones-6afcd"
+    };
+
+    const appRegistro = initializeApp(configRegistro, "appRegistro");
+    
+    // Inicializar Firestore con Caché Local Persistente (Modo Offline Inteligente y ahorro de lecturas)
+    let dbFirestore;
+    try {
+        dbFirestore = initializeFirestore(appRegistro, {
+            localCache: persistentLocalCache({
+                tabManager: persistentMultipleTabManager()
+            })
+        });
+    } catch (e) {
+        dbFirestore = getFirestore(appRegistro);
+    }
+    
+    // Colecciones en Firebase
+    const coleccionManual = "movimientos_manuales"; 
+    const coleccionStockPL = "stock_pl_manual";
+
+    const tablaBody = document.getElementById('tablaBody');
+    const pendientesCount = document.getElementById('pendientesCount');
+    const movidosCount = document.getElementById('movidosCount');
+    const formManual = document.getElementById('formManual');
+    
+    // Referencias a los inputs y modales
+    const inCodigo = document.getElementById('inCodigo');
+    const inPosActual = document.getElementById('inPosActual');
+    const inPosNueva = document.getElementById('inPosNueva');
+    const inStockPl = document.getElementById('inStockPl');
+    const btnPegarStock = document.getElementById('btnPegarStock');
+    const modalStockPL = document.getElementById('modalStockPL');
+    const txtDatosStockPL = document.getElementById('txtDatosStockPL');
+    const btnGuardarStockModal = document.getElementById('btnGuardarStockModal');
+
+    // Referencias del Modal de Contraseña
+    const modalPassword = document.getElementById('modalPassword');
+    const lblMensajePassword = document.getElementById('lblMensajePassword');
+    const inPasswordSeguridad = document.getElementById('inPasswordSeguridad');
+    let resolverPasswordPromise = null;
+
+    // Variable global para almacenar las posiciones nuevas y códigos (comprobar duplicados)
+    let posicionesAsignadas = [];
+    let codigosPendientes = [];
+    let documentosActuales = [];
+    let cargaInicialMovimientos = false;
+
+    // Diccionarios sincronizados con Firebase para relacionar Variante -> Physical Quantity y Variante -> Caja
+    let mapaStockPL = {};
+    let mapaCajaPL = {};
+
+    // --- GENERADOR DE ALERTAS SONORAS (WEB AUDIO API SIN ARCHIVOS EXTERNOS) ---
+    let audioCtx = null;
+    function reproducirSonido(tipo) {
+        try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+            if (!audioCtx) audioCtx = new AudioContextClass();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const now = audioCtx.currentTime;
+
+            if (tipo === 'exito') {
+                // Doble tono ascendente limpio (Agregar / Copiar / Cargar Stock)
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, now); // D5
+                osc.frequency.setValueAtTime(880, now + 0.08); // A5
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.22);
+            } else if (tipo === 'movido') {
+                // Tono suave de confirmación al mover/completar fila
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.15); // G5
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.18);
+            } else if (tipo === 'alerta') {
+                // Doble pulso medio para advertencias (Código o Posición duplicada)
+                [0, 0.12].forEach(offset => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(340, now + offset);
+                    gain.gain.setValueAtTime(0.08, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.09);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + offset);
+                    osc.stop(now + offset + 0.09);
+                });
+            } else if (tipo === 'error') {
+                // Tono grave descendente para errores o contraseña incorrecta
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.linearRampToValueAtTime(120, now + 0.28);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            }
+        } catch (err) {
+            // Ignorar si el navegador bloquea el audio antes de interacción
+        }
+    }
+
+    // --- MODAL DE SEGURIDAD PARA CONTRASEÑA OCULTA ---
+    function solicitarPassword(mensaje) {
+        return new Promise((resolve) => {
+            resolverPasswordPromise = resolve;
+            lblMensajePassword.innerText = mensaje;
+            inPasswordSeguridad.value = '';
+            modalPassword.classList.add('active');
+            setTimeout(() => inPasswordSeguridad.focus(), 50);
+        });
+    }
+
+    window.cerrarModalPassword = (valor = null) => {
+        modalPassword.classList.remove('active');
+        if (resolverPasswordPromise) {
+            const resolve = resolverPasswordPromise;
+            resolverPasswordPromise = null;
+            resolve(valor);
+        }
+    };
+
+    window.confirmarModalPassword = () => {
+        const valor = inPasswordSeguridad.value;
+        window.cerrarModalPassword(valor);
+    };
+
+    inPasswordSeguridad.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            window.confirmarModalPassword();
+        } else if (e.key === 'Escape') {
+            window.cerrarModalPassword(null);
+        }
+    });
+
+    // Función para buscar el stock y la posición actual (Caja) automáticamente según el código ingresado
+    const actualizarStockAutomatico = (actualizarPosicion = true) => {
+        const codigoLimpio = inCodigo.value.trim().toUpperCase();
+        if (codigoLimpio && Object.prototype.hasOwnProperty.call(mapaStockPL, codigoLimpio)) {
+            inStockPl.value = mapaStockPL[codigoLimpio];
+        } else {
+            inStockPl.value = '';
+        }
+
+        if (actualizarPosicion) {
+            if (codigoLimpio && Object.prototype.hasOwnProperty.call(mapaCajaPL, codigoLimpio)) {
+                inPosActual.value = mapaCajaPL[codigoLimpio];
+            } else {
+                inPosActual.value = '';
+            }
+        } else if (inPosActual.value.trim() === '' && codigoLimpio && Object.prototype.hasOwnProperty.call(mapaCajaPL, codigoLimpio)) {
+            inPosActual.value = mapaCajaPL[codigoLimpio];
+        }
+    };
+
+    // Escuchar en tiempo real la colección de Stock PL desde Firebase para todos los dispositivos
+    onSnapshot(collection(dbFirestore, coleccionStockPL), (snapshot) => {
+        const mapaRecibido = {};
+        const mapaCajasRecibido = {};
+        snapshot.forEach(docSnap => {
+            const data = docSnap.data();
+            if (data && data.datos && typeof data.datos === 'object') {
+                Object.assign(mapaRecibido, data.datos);
+            }
+            if (data && data.cajas && typeof data.cajas === 'object') {
+                Object.assign(mapaCajasRecibido, data.cajas);
+            }
+        });
+
+        mapaStockPL = mapaRecibido;
+        mapaCajaPL = mapaCajasRecibido;
+        const totalCargados = Object.keys(mapaStockPL).length;
+
+        if (totalCargados > 0) {
+            btnPegarStock.innerHTML = `📥 Stock PL (${totalCargados})`;
+        } else {
+            btnPegarStock.innerHTML = `📥 Pegar Stock PL`;
+        }
+
+        // Actualiza los campos si el usuario ya escribió un código
+        actualizarStockAutomatico(true);
+
+        // Refresca la tabla en memoria de inmediato sin gastar escrituras extra en Firebase
+        if (cargaInicialMovimientos) {
+            renderizarTabla();
+        }
+    });
+
+    // Función para forzar mayúsculas en los inputs automáticamente
+    const forceUpperCase = (e) => {
+        e.target.value = e.target.value.toUpperCase();
+    };
+
+    inCodigo.addEventListener('input', (e) => {
+        forceUpperCase(e);
+        actualizarStockAutomatico(true);
+    });
+    inPosActual.addEventListener('input', forceUpperCase);
+    inPosNueva.addEventListener('input', forceUpperCase);
+    inStockPl.addEventListener('input', forceUpperCase);
+
+    // Delegación de eventos en la tabla para el efecto hover de los botones (evita código inline y fallos en táctil)
+    tablaBody.addEventListener('pointerover', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const btn = e.target.closest('.btn-movido');
+        if (btn && !btn.disabled) {
+            btn.innerHTML = '🚀 Mover';
+            if (btn.dataset.movido === 'true') {
+                btn.innerHTML = '↩️ Deshacer';
+            }
+        }
+    });
+
+    tablaBody.addEventListener('pointerout', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const btn = e.target.closest('.btn-movido');
+        if (btn && !btn.disabled) {
+            btn.innerHTML = btn.dataset.movido === 'true' ? '✅ Completado' : '🚀 Mover';
+        }
+    });
+
+    // Abrir la ventana flotante para pegar el Stock PL
+    window.pegarStockPL = () => {
+        txtDatosStockPL.value = '';
+        modalStockPL.classList.add('active');
+        setTimeout(() => txtDatosStockPL.focus(), 50);
+    };
+
+    // Cerrar la ventana flotante
+    window.cerrarModalStock = () => {
+        modalStockPL.classList.remove('active');
+    };
+
+    // Procesar los datos pegados con actualización ATÓMICA en un único writeBatch
+    window.procesarStockPegado = async () => {
+        const textoPegado = txtDatosStockPL.value;
+
+        if (!textoPegado || !textoPegado.trim()) {
+            reproducirSonido('alerta');
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            alert("⚠️ Por favor, pegue los datos de Excel en el recuadro antes de cargar.");
+            txtDatosStockPL.focus();
+            return;
+        }
+
+        const lineas = textoPegado.split(/\r?\n/).filter(l => l.trim() !== '');
+        if (lineas.length < 2) {
+            reproducirSonido('alerta');
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            alert("⚠️ No se detectaron suficientes filas. Asegúrese de copiar la tabla incluyendo los encabezados 'Variante', 'Caja' y 'Physical Quantity'.");
+            return;
+        }
+
+        let idxVariante = -1;
+        let idxPhysicalQty = -1;
+        let idxCaja = -1;
+        let filaEncabezado = -1;
+
+        // Buscar en qué fila y columnas están "Variante", "Physical Quantity" y "Caja"
+        for (let i = 0; i < lineas.length; i++) {
+            const columnas = lineas[i].split('\t').map(col => col.trim().toLowerCase());
+            const vIdx = columnas.findIndex(c => c === 'variante');
+            const pIdx = columnas.findIndex(c => c === 'physical quantity');
+            const cIdx = columnas.findIndex(c => c === 'caja');
+
+            if (vIdx !== -1 && pIdx !== -1) {
+                idxVariante = vIdx;
+                idxPhysicalQty = pIdx;
+                idxCaja = cIdx;
+                filaEncabezado = i;
+                break;
+            }
+        }
+
+        if (idxVariante === -1 || idxPhysicalQty === -1 || idxCaja === -1) {
+            reproducirSonido('error');
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            alert("❌ No se encontraron los encabezados 'Variante', 'Caja' y 'Physical Quantity' en los datos pegados.");
+            return;
+        }
+
+        const nuevoMapa = {};
+        const nuevoMapaCaja = {};
+
+        for (let i = filaEncabezado + 1; i < lineas.length; i++) {
+            const cols = lineas[i].split('\t');
+            if (cols.length <= Math.max(idxVariante, idxPhysicalQty, idxCaja)) continue;
+
+            const codigoVar = (cols[idxVariante] || '').trim().toUpperCase();
+            const stockRaw = (cols[idxPhysicalQty] || '').trim();
+            const cajaRaw = (cols[idxCaja] || '').trim().toUpperCase();
+
+            if (codigoVar !== '') {
+                if (cajaRaw !== '' && !Object.prototype.hasOwnProperty.call(nuevoMapaCaja, codigoVar)) {
+                    nuevoMapaCaja[codigoVar] = cajaRaw;
+                }
+
+                const numVal = Number(stockRaw.replace(/,/g, ''));
+                if (!isNaN(numVal) && stockRaw !== '') {
+                    // Si el mismo código aparece en varias filas del Excel, suma su Physical Quantity
+                    if (Object.prototype.hasOwnProperty.call(nuevoMapa, codigoVar) && typeof nuevoMapa[codigoVar] === 'number') {
+                        nuevoMapa[codigoVar] = Math.round((nuevoMapa[codigoVar] + numVal) * 100) / 100;
+                    } else {
+                        nuevoMapa[codigoVar] = numVal;
+                    }
+                } else {
+                    nuevoMapa[codigoVar] = stockRaw;
+                }
+            }
+        }
+
+        const mapaFormateado = {};
+        Object.keys(nuevoMapa).forEach(k => {
+            mapaFormateado[k] = String(nuevoMapa[k]);
+        });
+
+        const codigosTotales = Object.keys(mapaFormateado);
+        if (codigosTotales.length === 0) {
+            reproducirSonido('alerta');
+            alert("⚠️ No se encontraron códigos válidos para cargar.");
+            return;
+        }
+
+        const textoBotonOriginal = btnGuardarStockModal.innerHTML;
+        btnGuardarStockModal.disabled = true;
+        btnGuardarStockModal.innerHTML = "⏳ Actualizando la base de datos...";
+
+        try {
+            // OPERACIÓN ATÓMICA: Eliminamos lotes anteriores y cargamos los nuevos en un único writeBatch
+            const snapshotExistente = await getDocs(collection(dbFirestore, coleccionStockPL));
+            const batchUnico = writeBatch(dbFirestore);
+
+            snapshotExistente.forEach(docSnap => {
+                batchUnico.delete(doc(dbFirestore, coleccionStockPL, docSnap.id));
+            });
+
+            const tamanoBloque = 1500;
+            let indiceLote = 0;
+
+            for (let i = 0; i < codigosTotales.length; i += tamanoBloque) {
+                const corteCodigos = codigosTotales.slice(i, i + tamanoBloque);
+                const datosLote = {};
+                const cajasLote = {};
+                corteCodigos.forEach(cod => {
+                    datosLote[cod] = mapaFormateado[cod];
+                    if (Object.prototype.hasOwnProperty.call(nuevoMapaCaja, cod)) {
+                        cajasLote[cod] = nuevoMapaCaja[cod];
+                    }
+                });
+
+                const nuevoDocRef = doc(dbFirestore, coleccionStockPL, `lote_${indiceLote}`);
+                batchUnico.set(nuevoDocRef, {
+                    datos: datosLote,
+                    cajas: cajasLote,
+                    fechaActualizacion: new Date().toISOString()
+                });
+                indiceLote++;
+            }
+
+            await batchUnico.commit();
+
+            reproducirSonido('exito');
+            if (navigator.vibrate) navigator.vibrate(50);
+            cerrarModalStock();
+
+            btnPegarStock.innerHTML = `✅ Stock PL (${codigosTotales.length})`;
+            setTimeout(() => {
+                btnPegarStock.innerHTML = `📥 Stock PL (${codigosTotales.length})`;
+            }, 2000);
+
+            actualizarStockAutomatico(true);
+            inCodigo.focus();
+        } catch (error) {
+            console.error("Error al actualizar Stock PL en la base de datos:", error);
+            reproducirSonido('error');
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            alert("❌ Error al guardar el Stock PL en la base de datos: " + error.message);
+        } finally {
+            btnGuardarStockModal.disabled = false;
+            btnGuardarStockModal.innerHTML = textoBotonOriginal;
+        }
+    };
+
+    // Función para agregar un nuevo registro manualmente
+    formManual.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        // Aseguramos que el stock y la posición (si estaba vacía) estén sincronizados con el código antes de enviar
+        actualizarStockAutomatico(false);
+
+        // Se obtiene el valor y se asegura de que no haya espacios en blanco extra
+        const codigo = inCodigo.value.trim();
+        const posActual = inPosActual.value.trim();
+        const posNueva = inPosNueva.value.trim();
+        const stockPl = inStockPl.value.trim();
+
+        if(codigo && posActual && posNueva) {
+            
+            // Validar si el CÓDIGO ya existe en la lista de PENDIENTES
+            if (codigosPendientes.includes(codigo)) {
+                reproducirSonido('alerta');
+                if (navigator.vibrate) navigator.vibrate([200, 100, 200]); // Vibración de error
+                alert(`⚠️ NOTIFICACIÓN: El Código "${codigo}" ya se encuentra en la lista de pendientes.`);
+                inCodigo.focus();
+                return;
+            }
+
+            // Validar si la nueva posición ya existe en la lista actual
+            if (posicionesAsignadas.includes(posNueva)) {
+                reproducirSonido('alerta');
+                if (navigator.vibrate) navigator.vibrate([200, 100, 200]); // Vibración de alerta
+                const confirmar = confirm(`⚠️ NOTIFICACIÓN: La Nueva Posición "${posNueva}" ya se encuentra asignada a otro registro.\n\n¿Desea guardarla de todos modos?`);
+                if (!confirmar) {
+                    return; // Cancela el registro si el usuario escoge cancelar
+                }
+            }
+
+            try {
+                await addDoc(collection(dbFirestore, coleccionManual), {
+                    codigo: codigo,
+                    posicionActual: posActual,
+                    moverA: posNueva,
+                    stockPl: stockPl,
+                    estadoMovido: false, // Por defecto entra como pendiente
+                    fecha: new Date().toISOString()
+                });
+                
+                reproducirSonido('exito');
+                // Limpiar formulario tras guardar
+                formManual.reset();
+                inCodigo.focus();
+            } catch (error) {
+                reproducirSonido('error');
+                if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+                alert("❌ Error al guardar: " + error.message);
+            }
+        }
+    });
+
+    // Función optimizada con DocumentFragment para renderizar la tabla de un solo golpe
+    function renderizarTabla() {
+        if (documentosActuales.length === 0) {
+            tablaBody.innerHTML = '<tr><td colspan="6" class="loader">No hay códigos registrados manualmente.</td></tr>';
+            actualizarContadores(0, 0); 
+            posicionesAsignadas = []; // Reinicia el array si está vacío
+            codigosPendientes = [];
+            return;
+        }
+
+        let pendientes = 0;
+        let movidosVisibles = 0; 
+
+        // Actualiza las posiciones asignadas y códigos pendientes para la validación del formulario
+        posicionesAsignadas = documentosActuales.map(doc => doc.moverA);
+        codigosPendientes = documentosActuales.filter(doc => doc.estadoMovido === false).map(doc => doc.codigo);
+
+        const fragmento = document.createDocumentFragment();
+
+        documentosActuales.forEach(data => {
+            const docId = data.id;
+            const cod = data.codigo || 'S/N';
+            const posicionActual = data.posicionActual || '-';
+            const moverA = data.moverA || '-';
+            const estaMovido = data.estadoMovido === true;
+
+            const codClave = cod.trim().toUpperCase();
+            // Prioriza el diccionario en vivo de Stock PL en Firebase; si no existe, usa el guardado en el documento
+            const stockResuelto = Object.prototype.hasOwnProperty.call(mapaStockPL, codClave)
+                ? mapaStockPL[codClave]
+                : ((data.stockPl && data.stockPl.trim() !== '') ? data.stockPl.trim() : '');
+
+            // Validación visual para Stock PL
+            const stockPlHtml = (stockResuelto !== '') 
+                ? `<span style="font-weight: 700; color: var(--azul-fuerte);">${stockResuelto}</span>` 
+                : `<span class="badge-sin-dato">N/A</span>`;
+
+            if (!estaMovido) {
+                pendientes++;
+            } else {
+                movidosVisibles++; 
+            }
+
+            const tr = document.createElement('tr');
+            if (estaMovido) tr.classList.add('is-moved');
+            
+            tr.innerHTML = `
+                <td style="text-align: center;">
+                    <button class="btn-eliminar" onclick="eliminarRegistroIndividual('${docId}', '${cod}')" title="Eliminar Registro">🗑️</button>
+                </td>
+                <td><span class="code-cell">${cod}</span></td>
+                <td>
+                    <span class="loc-registro">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
+                        ${posicionActual}
+                    </span>
+                </td>
+                <td>
+                    <span class="loc-lectura">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                        ${moverA}
+                    </span>
+                </td>
+                <td>
+                    ${stockPlHtml}
+                </td>
+                <td style="text-align: right;">
+                    <button class="btn-movido" data-movido="${estaMovido}" onclick="toggleMovido('${docId}', ${estaMovido}, this)">
+                        ${estaMovido ? '✅ Completado' : '🚀 Mover'}
+                    </button>
+                </td>
+            `;
+            fragmento.appendChild(tr);
+        });
+
+        tablaBody.innerHTML = '';
+        tablaBody.appendChild(fragmento);
+        actualizarContadores(pendientes, movidosVisibles); 
+    }
+
+    // Escuchar los datos en tiempo real de la nueva colección
+    onSnapshot(collection(dbFirestore, coleccionManual), (snapshot) => {
+        cargaInicialMovimientos = true;
+
+        if (snapshot.empty) {
+            documentosActuales = [];
+            renderizarTabla();
+            return;
+        }
+
+        const documentos = [];
+        snapshot.forEach(docSnap => {
+            documentos.push({ id: docSnap.id, ...docSnap.data() });
+        });
+
+        // Ordenar primero por estado (Pendientes arriba) y luego de menor a mayor por POSICIÓN ACTUAL
+        documentos.sort((a, b) => {
+            if (a.estadoMovido === b.estadoMovido) {
+                const posA = (a.posicionActual || '').trim();
+                const posB = (b.posicionActual || '').trim();
+                const comparacionPos = posA.localeCompare(posB, 'es', { numeric: true, sensitivity: 'base' });
+                if (comparacionPos !== 0) {
+                    return comparacionPos;
+                }
+                return new Date(a.fecha) - new Date(b.fecha); 
+            }
+            return a.estadoMovido ? 1 : -1; 
+        });
+
+        documentosActuales = documentos;
+        renderizarTabla();
+    });
+
+    function actualizarContadores(pendientes, movidosVisibles) {
+        pendientesCount.textContent = `Pendientes: ${pendientes}`;
+        movidosCount.textContent = `Movidos: ${movidosVisibles}`; 
+    }
+
+    // Cambiar estado entre Pendiente y Completado directamente en Firestore con Animación y Bloqueo Anti-Doble Clic
+    window.toggleMovido = async (docId, estadoActual, btnElement) => {
+        if (btnElement && btnElement.disabled) return;
+        if (btnElement) btnElement.disabled = true;
+
+        try {
+            reproducirSonido('movido');
+            if (navigator.vibrate) navigator.vibrate(50); // Vibración corta al completar/deshacer
+
+            // --- INICIO DE LA ANIMACIÓN VISUAL ---
+            if (btnElement) {
+                // Buscamos toda la fila (tr) a la que pertenece el botón
+                const fila = btnElement.closest('tr');
+                
+                // Le damos una transición suave de 0.4 segundos
+                fila.style.transition = 'all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1)';
+                
+                if (!estadoActual) {
+                    // Si se está marcando como Completado (va para abajo):
+                    fila.style.transform = 'translateX(50px)';
+                    fila.style.opacity = '0';
+                    fila.style.backgroundColor = '#dcfce7'; 
+                } else {
+                    // Si se está Deshaciendo (va para arriba):
+                    fila.style.transform = 'translateX(-50px)';
+                    fila.style.opacity = '0';
+                    fila.style.backgroundColor = '#fef2f2'; 
+                }
+
+                // Pausamos la ejecución por 400 milisegundos (0.4s) para dejar que el usuario vea la animación
+                await new Promise(resolve => setTimeout(resolve, 400));
+            }
+            // --- FIN DE LA ANIMACIÓN ---
+
+            const docRef = doc(dbFirestore, coleccionManual, docId);
+            await updateDoc(docRef, {
+                estadoMovido: !estadoActual
+            });
+        } catch (error) {
+            console.error("Error al actualizar estado:", error);
+            if (btnElement) btnElement.disabled = false;
+            reproducirSonido('error');
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        }
+    };
+
+    // Eliminar un registro individual con Contraseña Oculta
+    window.eliminarRegistroIndividual = async (docId, cod) => {
+        const password = await solicitarPassword(`Va a eliminar el código ${cod} del Registro Manual.\nIngrese la contraseña de seguridad:`);
+        
+        if (password === "2026") {
+            try {
+                await deleteDoc(doc(dbFirestore, coleccionManual, docId));
+                reproducirSonido('exito');
+                if (navigator.vibrate) navigator.vibrate(50); // Confirmación de eliminado
+            } catch (error) {
+                reproducirSonido('error');
+                if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+                alert("❌ Error al eliminar el registro: " + error.message);
+            }
+        } else if (password !== null) {
+            reproducirSonido('error');
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            alert("❌ Contraseña incorrecta. Operación cancelada.");
+        }
+    };
+
+    // Eliminar TODOS los registros (Actualizado usando writeBatch y Contraseña Oculta)
+    window.eliminarTodosLosRegistros = async () => {
+        try {
+            // 1. Verificamos primero si hay registros en la base de datos
+            const querySnapshot = await getDocs(collection(dbFirestore, coleccionManual));
+            
+            // Si la colección está vacía, avisamos y salimos sin pedir contraseña
+            if (querySnapshot.empty) {
+                reproducirSonido('alerta');
+                alert("ℹ️ No hay registros en el panel para eliminar.");
+                return;
+            }
+
+            // 2. Si hay registros, entonces sí pedimos la contraseña en el modal seguro
+            const password = await solicitarPassword("⚠️ ATENCIÓN: Va a eliminar TODOS los registros del panel.\nIngrese la contraseña de seguridad para confirmar:");
+            
+            if (password === "2026") {
+                if (confirm("¿Está absolutamente seguro de que desea vaciar toda la tabla?")) {
+                    
+                    // Implementación con BATCH: Elimina de un solo golpe (Atómico)
+                    const batch = writeBatch(dbFirestore);
+                    
+                    querySnapshot.forEach((docSnap) => {
+                        batch.delete(doc(dbFirestore, coleccionManual, docSnap.id));
+                    });
+                    
+                    // Se ejecuta el lote completo
+                    await batch.commit();
+                    
+                    reproducirSonido('exito');
+                    if (navigator.vibrate) navigator.vibrate([100, 50, 100]); // Vibración exitosa larga
+                    alert("✅ Todos los registros han sido eliminados correctamente.");
+                }
+            } else if (password !== null) {
+                reproducirSonido('error');
+                if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+                alert("❌ Contraseña incorrecta. Operación cancelada.");
+            }
+        } catch (error) {
+            reproducirSonido('error');
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            alert("❌ Error al verificar/eliminar los registros: " + error.message);
+        }
+    };
+
+    // Carga diferida (lazy load) de SheetJS solo al presionar el ícono de descarga para no afectar el rendimiento inicial
+    let promesaSheetJS = null;
+    function cargarSheetJS() {
+        if (window.XLSX) return Promise.resolve(window.XLSX);
+        if (!promesaSheetJS) {
+            promesaSheetJS = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+                script.onload = () => resolve(window.XLSX);
+                script.onerror = () => {
+                    promesaSheetJS = null;
+                    reject(new Error("No se pudo cargar la librería de Excel."));
+                };
+                document.head.appendChild(script);
+            });
+        }
+        return promesaSheetJS;
+    }
+
+    // Función independiente para descargar los registros en Excel (CÓDIGO, POSICIÓN ACTUAL, NUEVA POSICION, STOCK PL)
+    window.descargarExcelRegistros = async () => {
+        if (documentosActuales.length === 0) {
+            reproducirSonido('alerta');
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            alert("ℹ️ No hay registros para descargar.");
+            return;
+        }
+
+        const btnDescargar = document.getElementById('btnDescargarExcel');
+        if (btnDescargar && btnDescargar.disabled) return;
+        if (btnDescargar) btnDescargar.disabled = true;
+
+        try {
+            const filas = [
+                ['CÓDIGO', 'POSICIÓN ACTUAL', 'NUEVA POSICION', 'STOCK PL']
+            ];
+
+            documentosActuales.forEach(data => {
+                const cod = data.codigo || 'S/N';
+                const posicionActual = data.posicionActual || '-';
+                const moverA = data.moverA || '-';
+                const codClave = cod.trim().toUpperCase();
+
+                const stockResuelto = Object.prototype.hasOwnProperty.call(mapaStockPL, codClave)
+                    ? mapaStockPL[codClave]
+                    : ((data.stockPl && data.stockPl.trim() !== '') ? data.stockPl.trim() : '');
+
+                const stockFinal = stockResuelto !== ''
+                    ? (!isNaN(Number(stockResuelto)) ? Number(stockResuelto) : stockResuelto)
+                    : 'N/A';
+
+                filas.push([cod, posicionActual, moverA, stockFinal]);
+            });
+
+            const hoy = new Date();
+            const fechaArchivo = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+            const nombreArchivo = `Movimientos_Manuales_${fechaArchivo}.xlsx`;
+
+            try {
+                const XLSXLib = await cargarSheetJS();
+                const hoja = XLSXLib.utils.aoa_to_sheet(filas);
+                hoja['!cols'] = [
+                    { wch: 15 },
+                    { wch: 20 },
+                    { wch: 20 },
+                    { wch: 14 }
+                ];
+                const libro = XLSXLib.utils.book_new();
+                XLSXLib.utils.book_append_sheet(libro, hoja, 'Movimientos');
+                XLSXLib.writeFile(libro, nombreArchivo);
+            } catch (cdnError) {
+                // Respaldo sin conexión en formato compatible con Excel (.xls)
+                const escaparHtml = (val) => String(val).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const tablaHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"></head><body><table border="1">${
+                    filas.map((fila, idx) => `<tr>${fila.map(c => idx === 0 ? `<th>${escaparHtml(c)}</th>` : `<td>${escaparHtml(c)}</td>`).join('')}</tr>`).join('')
+                }</table></body></html>`;
+                const blob = new Blob(['\ufeff' + tablaHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const enlace = document.createElement('a');
+                enlace.href = url;
+                enlace.download = `Movimientos_Manuales_${fechaArchivo}.xls`;
+                document.body.appendChild(enlace);
+                enlace.click();
+                document.body.removeChild(enlace);
+                URL.revokeObjectURL(url);
+            }
+
+            reproducirSonido('exito');
+            if (navigator.vibrate) navigator.vibrate(50);
+        } catch (error) {
+            console.error('Error al descargar Excel:', error);
+            reproducirSonido('error');
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            alert("❌ No se pudo descargar el archivo Excel.");
+        } finally {
+            if (btnDescargar) btnDescargar.disabled = false;
+        }
+    };
+
+    // Función para copiar la tabla a Excel con el formato (BODEGA, BODEGA, RATIO, CODIGO, ESTACION, POSICION, RATIO)
+    window.copiarAExcel = () => {
+        const btnCopiar = document.querySelector('button[onclick="copiarAExcel()"]');
+        const textoOriginal = btnCopiar.innerHTML;
+        
+        // CONGELAR EL ANCHO para evitar que el encabezado salte
+        const anchoActual = btnCopiar.offsetWidth;
+        btnCopiar.style.width = anchoActual + 'px';
+
+        const tabla = document.querySelector('table');
+        let excelData = ['BODEGA', 'BODEGA', 'RATIO', 'CODIGO', 'ESTACION', 'POSICION', 'RATIO'].join('\t') + '\n';
+        
+        for (let i = 1; i < tabla.rows.length; i++) {
+            const row = tabla.rows[i];
+            
+            // Si es la fila de "Cargando registros..." o "No hay códigos...", la omitimos
+            if (row.cells.length === 1) continue; 
+            
+            const codigo = row.cells[1].innerText.trim();
+            const nuevaPosicion = row.cells[3].innerText.trim();
+            
+            // Extraer el primer bloque numérico de NUEVA POSICION para la ESTACION (ej. "A 01-04D" -> 1, "J 10-01J" -> 10)
+            const matchEstacion = nuevaPosicion.match(/\d+/);
+            const estacion = matchEstacion ? String(parseInt(matchEstacion[0], 10)) : '';
+            
+            const rowData = [
+                '14',
+                '14',
+                '1',
+                codigo,
+                estacion,
+                nuevaPosicion,
+                '1'
+            ];
+            
+            excelData += rowData.join('\t') + '\n';
+        }
+        
+        navigator.clipboard.writeText(excelData).then(() => {
+            reproducirSonido('exito');
+            if (navigator.vibrate) navigator.vibrate(50); // Vibración rápida al copiar
+            
+            // Cambiamos el texto del botón temporalmente en lugar del alert molesto
+            btnCopiar.innerHTML = "✅ ¡Copiado!";
+            
+            setTimeout(() => {
+                btnCopiar.innerHTML = textoOriginal;
+                btnCopiar.style.width = ''; // Restauramos el comportamiento de ancho automático
+            }, 2000); // Regresa a la normalidad después de 2 segundos
+            
+        }).catch(err => {
+            console.error('Error al copiar: ', err);
+            reproducirSonido('error');
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]); // Error al copiar
+            
+            // Si falla, también debemos restaurar el botón
+            btnCopiar.innerHTML = textoOriginal;
+            btnCopiar.style.width = ''; 
+            
+            alert("❌ No se pudo copiar la tabla al portapapeles.");
+        });
+    };
+</script>
+</body>
+</html>
